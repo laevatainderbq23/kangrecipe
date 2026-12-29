@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <title>康神开播了私房菜</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            warmbg: '#FAF7F2',
+            warmcard: '#FFFFFF',
+            tomato: {
+              50: '#FFF4ED',
+              100: '#FFE6D5',
+              200: '#FECCAA',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+            },
+            wood: {
+              100: '#F3ECE2',
+              200: '#E5D8C5',
+              600: '#8C6239',
+              800: '#5C3D22',
+              900: '#3D2614',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 隐藏横向滚动条但保持可滚动 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 底部安全区适配 */
+    .pb-safe {
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
+    }
+    /* 柔和动画 */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-stone-200/70 text-stone-800 antialiased selection:bg-tomato-200 selection:text-wood-900">
+
+  <!-- 主应用容器：桌面端居中呈现手机/平板友好布局 -->
+  <div id="app" class="mx-auto max-w-md min-h-screen bg-warmbg shadow-2xl relative flex flex-col">
+
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 z-30 bg-warmbg/95 backdrop-blur-md border-b border-wood-200/70 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div onclick="triggerKangEgg()" title="点一下试试" class="w-9 h-9 rounded-2xl bg-gradient-to-br from-tomato-500 to-amber-500 text-white flex items-center justify-center shadow-sm text-lg cursor-pointer active:scale-90 transition select-none">
+          🍳
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-wood-900 leading-tight">康神开播了私房菜</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sync-status" class="text-[11px] text-stone-500">连接中...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 家庭空间口令切换按钮 -->
+      <button onclick="openSpaceModal()" class="flex items-center gap-1.5 bg-white border border-wood-200 hover:border-tomato-400 active:scale-95 transition px-3 py-1.5 rounded-full shadow-sm">
+        <span class="text-xs text-stone-400">家</span>
+        <span id="current-space-label" class="text-xs font-semibold text-wood-800 max-w-[88px] truncate">zdjd</span>
+        <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+    </header>
+
+    <!-- 悬浮活动倒计时条（当有步骤正在计时时显示） -->
+    <div id="active-timer-bar" class="hidden sticky top-[61px] z-20 bg-wood-900 text-amber-50 px-4 py-2.5 flex items-center justify-between shadow-md">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="animate-pulse text-tomato-400">⏱️</span>
+        <div class="truncate">
+          <p id="timer-label" class="text-xs text-amber-200/90 truncate">烹饪倒计时</p>
+          <p id="timer-display" class="text-base font-mono font-bold tracking-wider">00:00</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="timer-toggle-btn" onclick="toggleTimerPause()" class="px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium">暂停</button>
+        <button onclick="stopTimer()" class="px-3 py-1 rounded-xl bg-tomato-600 hover:bg-tomato-500 text-xs font-medium">结束</button>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 px-4 pt-3 pb-safe overflow-y-auto">
+
+      <!-- ================= TAB 1: 私房菜库 ================= -->
+      <section id="tab-recipes" class="space-y-4">
+        <!-- 搜索框 + 新增按钮 -->
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="recipe-search" type="text" oninput="renderRecipes()" placeholder="搜菜名、食材（如：番茄、鸡翅）" class="w-full pl-9 pr-3 py-2.5 bg-white border border-wood-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-tomato-400/50 focus:border-tomato-400 shadow-sm" />
+          </div>
+          <button onclick="openAddRecipeModal()" class="shrink-0 bg-tomato-500 hover:bg-tomato-600 active:scale-95 transition text-white px-3.5 py-2.5 rounded-2xl text-sm font-semibold shadow-sm flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+            <span>记新菜</span>
+          </button>
+        </div>
+
+        <!-- 分类筛选标签 -->
+        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- 动态渲染 -->
+        </div>
+
+        <!-- 菜谱卡片列表 -->
+        <div id="recipe-list" class="space-y-3">
+          <!-- 动态渲染 -->
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: 冰箱配菜 ================= -->
+      <section id="tab-fridge" class="hidden space-y-5">
+        <!-- 我的冰箱库存 -->
+        <div class="bg-white rounded-3xl p-4 border border-wood-200/70 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-wood-900">🧊 我的冰箱库存</h2>
+              <p class="text-xs text-stone-500 mt-0.5">点选家里现有食材，自动匹配能做的私房菜</p>
+            </div>
+            <span id="fridge-count-badge" class="text-xs font-semibold bg-tomato-50 text-tomato-600 px-2.5 py-1 rounded-full">0 样</span>
+          </div>
+
+          <!-- 快捷食材勾选 -->
+          <div id="fridge-quick-chips" class="flex flex-wrap gap-2">
+            <!-- 动态渲染 -->
+          </div>
+
+          <!-- 自定义添加食材 -->
+          <div class="flex gap-2 pt-1">
+            <input id="custom-fridge-input" type="text" placeholder="添加其他食材（如：金针菇、虾仁）" class="flex-1 px-3.5 py-2 bg-warmbg border border-wood-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tomato-400/50" onkeydown="if(event.key==='Enter') addCustomFridgeItem()" />
+            <button onclick="addCustomFridgeItem()" class="px-4 py-2 bg-wood-800 hover:bg-wood-900 active:scale-95 text-white rounded-xl text-sm font-medium transition">放入</button>
+          </div>
+        </div>
+
+        <!-- AI 冰箱灵感推荐 -->
+        <div class="bg-gradient-to-br from-tomato-50 via-amber-50 to-white rounded-3xl p-4 border border-tomato-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-wood-900 flex items-center gap-1.5">
+                <span>✨ AI 冰箱灵感大厨</span>
+              </h3>
+              <p class="text-xs text-stone-600 mt-0.5">私房菜吃腻了？让 AI 按现有食材现编 2 道新菜</p>
+            </div>
+            <button id="ai-fridge-btn" onclick="generateAiFridgeRecipes()" class="shrink-0 bg-tomato-500 hover:bg-tomato-600 active:scale-95 transition text-white px-3.5 py-2 rounded-2xl text-xs font-semibold shadow-sm flex items-center gap-1.5">
+              <span>灵感推荐</span>
+            </button>
+          </div>
+          <div id="ai-fridge-results" class="space-y-2.5 hidden">
+            <!-- AI 推荐结果卡片 -->
+          </div>
+        </div>
+
+        <!-- 私房菜智能匹配结果 -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold text-wood-900">🍲 私房菜匹配度排行</h3>
+            <span class="text-xs text-stone-400">已自动忽略常备调料</span>
+          </div>
+          <div id="fridge-match-list" class="space-y-3">
+            <!-- 动态渲染 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: 点菜与买菜清单 ================= -->
+      <section id="tab-shopping" class="hidden space-y-5">
+        <!-- 家庭点菜池 -->
+        <div class="bg-white rounded-3xl p-4 border border-wood-200/70 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-wood-900">🍽️ 家庭点菜池</h2>
+              <p class="text-xs text-stone-500 mt-0.5">本周想吃的菜，自动汇总到下方买菜清单</p>
+            </div>
+            <button onclick="pickRandomRecipes()" class="shrink-0 bg-amber-100 hover:bg-amber-200 active:scale-95 text-wood-900 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1">
+              <span>🎲</span><span>随机选2道</span>
+            </button>
+          </div>
+
+          <div id="menu-pool-list" class="space-y-2.5">
+            <!-- 动态渲染 -->
+          </div>
+        </div>
+
+        <!-- 智能合并买菜清单 -->
+        <div class="bg-white rounded-3xl p-4 border border-wood-200/70 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-wood-900">🛒 智能买菜清单</h2>
+            <button onclick="clearCheckedShopping()" class="text-xs text-stone-500 hover:text-tomato-600 font-medium px-2 py-1 rounded-lg hover:bg-tomato-50 transition">
+              清空已买项
+            </button>
+          </div>
+
+          <!-- 两个实用开关 -->
+          <div class="grid grid-cols-1 gap-2 bg-warmbg p-3 rounded-2xl border border-wood-200/60">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <span class="text-xs font-medium text-stone-700">隐藏常备调料（盐/油/酱油等）</span>
+              <input id="toggle-hide-seasoning" type="checkbox" checked onchange="renderShoppingList()" class="w-4 h-4 accent-tomato-500 rounded cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer select-none pt-1 border-t border-wood-200/50">
+              <span class="text-xs font-medium text-stone-700">自动扣除冰箱已有食材</span>
+              <input id="toggle-deduct-fridge" type="checkbox" checked onchange="renderShoppingList()" class="w-4 h-4 accent-tomato-500 rounded cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- 手动临时加一项 -->
+          <div class="flex gap-2">
+            <input id="extra-shopping-input" type="text" placeholder="临时加购（如：抽纸、纯牛奶）" class="flex-1 px-3.5 py-2 bg-warmbg border border-wood-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tomato-400/50" onkeydown="if(event.key==='Enter') addExtraShoppingItem()" />
+            <button onclick="addExtraShoppingItem()" class="px-4 py-2 bg-tomato-500 hover:bg-tomato-600 active:scale-95 text-white rounded-xl text-sm font-medium transition">添加</button>
+          </div>
+
+          <!-- 分区买菜清单内容 -->
+          <div id="shopping-list-container" class="space-y-4 pt-1">
+            <!-- 动态渲染 -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 底部固定导航栏 -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-wood-200/80 px-2 py-1.5 z-30 flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <button onclick="switchTab('recipes')" id="nav-recipes" class="nav-btn flex-1 flex flex-col items-center py-1.5 rounded-2xl transition text-tomato-600">
+        <span class="text-xl leading-none mb-1">📖</span>
+        <span class="text-xs font-semibold">私房菜库</span>
+      </button>
+      <button onclick="switchTab('fridge')" id="nav-fridge" class="nav-btn flex-1 flex flex-col items-center py-1.5 rounded-2xl transition text-stone-400">
+        <span class="text-xl leading-none mb-1">🧊</span>
+        <span class="text-xs font-medium">冰箱配菜</span>
+      </button>
+      <button onclick="switchTab('shopping')" id="nav-shopping" class="nav-btn flex-1 flex flex-col items-center py-1.5 rounded-2xl transition text-stone-400 relative">
+        <span class="text-xl leading-none mb-1">🛒</span>
+        <span class="text-xs font-medium">点菜买菜</span>
+        <span id="nav-menu-badge" class="hidden absolute top-1 right-6 bg-tomato-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">0</span>
+      </button>
+    </nav>
+
+    <!-- ================= 弹窗 1：切换家庭空间口令 ================= -->
+    <div id="space-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl animate-fade-in space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-wood-900">🏠 切换家庭共享空间</h3>
+          <button onclick="closeModal('space-modal')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">✕</button>
+        </div>
+        <p class="text-xs text-stone-500 leading-relaxed">
+          输入同一个“家庭口令”，全家人的手机即可实时同步菜谱库、冰箱库存和买菜清单。输入新口令将自动创建专属空间。
+        </p>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1.5">家庭空间口令</label>
+          <input id="space-input" type="text" placeholder="例如：zdjd、幸福一家" class="w-full px-3.5 py-2.5 bg-warmbg border border-wood-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tomato-400" />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="switchFamilySpace('zdjd')" class="flex-1 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-sm font-medium">回 zdjd 空间</button>
+          <button onclick="confirmSwitchSpace()" class="flex-1 py-2.5 bg-tomato-500 hover:bg-tomato-600 text-white rounded-xl text-sm font-semibold">进入空间</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 弹窗 2：菜谱详情页（底部抽屉） ================= -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs flex items-end justify-center">
+      <div class="bg-warmbg w-full max-w-md max-h-[90vh] rounded-t-3xl flex flex-col animate-slide-up shadow-2xl overflow-hidden">
+        <!-- 抽屉头部 -->
+        <div class="bg-white px-5 py-4 border-b border-wood-200/70 flex items-start justify-between gap-3 shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="detail-emoji" class="text-2xl">🍳</span>
+              <h2 id="detail-title" class="text-lg font-bold text-wood-900 truncate">菜名</h2>
+            </div>
+            <div id="detail-meta" class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-stone-500"></div>
+          </div>
+          <button onclick="closeModal('detail-modal')" class="w-9 h-9 shrink-0 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <!-- 抽屉滚动内容 -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+          <!-- 成品实拍图展示与快捷上传 -->
+          <div id="detail-photo-section" class="space-y-2">
+            <!-- 动态渲染 -->
+          </div>
+          <input id="detail-photo-input" type="file" accept="image/*" class="hidden" onchange="handleDetailPhotoUpload(event)" />
+
+          <!-- 份量自动换算器 -->
+          <div class="bg-white rounded-2xl p-3.5 border border-wood-200/70 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-bold text-wood-900">👥 用餐人数换算</p>
+              <p class="text-[11px] text-stone-400">食材用量按比例实时缩放</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button onclick="changeDetailServings(-1)" class="w-9 h-9 rounded-xl bg-warmbg border border-wood-200 text-wood-900 font-bold text-lg active:scale-95">−</button>
+              <span id="detail-servings-text" class="text-base font-bold text-tomato-600 w-10 text-center">2人</span>
+              <button onclick="changeDetailServings(1)" class="w-9 h-9 rounded-xl bg-warmbg border border-wood-200 text-wood-900 font-bold text-lg active:scale-95">+</button>
+            </div>
+          </div>
+
+          <!-- 结构化食材表 -->
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-bold text-wood-900">🥬 所需食材</h3>
+            <div id="detail-ingredients" class="bg-white rounded-2xl border border-wood-200/70 divide-y divide-stone-100 overflow-hidden">
+              <!-- 动态渲染 -->
+            </div>
+          </div>
+
+          <!-- 分步做法（带倒计时器按钮） -->
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-bold text-wood-900">👩‍🍳 制作步骤</h3>
+            <div id="detail-steps" class="space-y-3">
+              <!-- 动态渲染 -->
+            </div>
+          </div>
+
+          <!-- 编辑/删除操作 -->
+          <div class="flex items-center justify-between pt-2 border-t border-wood-200/70">
+            <button id="detail-delete-btn" class="text-xs text-red-500 hover:bg-red-50 px-3 py-2 rounded-xl font-medium">删除菜谱</button>
+            <button id="detail-edit-btn" class="text-xs text-wood-800 hover:bg-wood-100 px-3 py-2 rounded-xl font-medium">✏️ 编辑菜谱</button>
+          </div>
+        </div>
+
+        <!-- 抽屉底部主操作栏 -->
+        <div class="bg-white px-5 py-3 border-t border-wood-200/70 flex gap-2.5 shrink-0">
+          <button id="detail-add-menu-btn" class="flex-1 py-3 bg-tomato-500 hover:bg-tomato-600 active:scale-95 text-white rounded-2xl text-sm font-bold shadow-sm transition">
+            加入点菜池 & 买菜清单
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 弹窗 3：新增/编辑菜谱（支持 AI 导入 + 手动录入） ================= -->
+    <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end justify-center">
+      <div class="bg-warmbg w-full max-w-md max-h-[92vh] rounded-t-3xl flex flex-col animate-slide-up shadow-2xl overflow-hidden">
+        <!-- 头部 -->
+        <div class="bg-white px-5 py-4 border-b border-wood-200/70 flex items-center justify-between shrink-0">
+          <h2 id="editor-modal-title" class="text-base font-bold text-wood-900">记录新私房菜</h2>
+          <button onclick="closeModal('editor-modal')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">✕</button>
+        </div>
+
+        <!-- 模式切换：AI 智能导入 vs 手动录入 -->
+        <div id="editor-mode-tabs" class="bg-white px-5 pb-3 flex gap-2 border-b border-wood-200/50 shrink-0">
+          <button id="tab-btn-ai" onclick="switchEditorMode('ai')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-tomato-50 text-tomato-600 border border-tomato-200">
+            ✨ AI 一键解析粘贴
+          </button>
+          <button id="tab-btn-manual" onclick="switchEditorMode('manual')" class="flex-1 py-2 rounded-xl text-xs font-medium bg-stone-100 text-stone-600">
+            📝 手动录入 / 编辑
+          </button>
+        </div>
+
+        <!-- 内容区 -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-4">
+          <!-- AI 解析面板 -->
+          <div id="editor-ai-panel" class="space-y-3">
+            <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3 text-xs text-wood-800 leading-relaxed">
+              把小红书、下厨房或微信聊天里看到的菜谱文字直接粘贴在下面，AI 会自动帮你整理成标准的食材用量表和步骤。
+            </div>
+            <textarea id="ai-paste-input" rows="7" placeholder="例如：&#10;今天教大家做超级下饭的鱼香肉丝！猪里脊300克切丝，胡萝卜半根，木耳一小把泡发，青椒2个。先用生抽1勺、淀粉1勺腌制10分钟..." class="w-full p-3.5 bg-white border border-wood-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-tomato-400"></textarea>
+            <button id="ai-parse-btn" onclick="parseRecipeWithAI()" class="w-full py-3 bg-gradient-to-r from-tomato-500 to-amber-500 hover:from-tomato-600 hover:to-amber-600 active:scale-95 text-white rounded-2xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+              <span>✨</span><span>开始 AI 智能解析</span>
+            </button>
+          </div>
+
+          <!-- 手动表单面板 -->
+          <div id="editor-manual-panel" class="hidden space-y-4">
+            <input type="hidden" id="edit-recipe-id" />
+
+            <!-- 做菜成品照上传 -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-medium text-stone-600">成品照（可选，支持手机拍照或相册）</label>
+              <input id="edit-photo-input" type="file" accept="image/*" class="hidden" onchange="handleEditorPhotoUpload(event)" />
+              <div id="edit-photo-preview-box" onclick="document.getElementById('edit-photo-input').click()" class="relative w-full h-36 rounded-2xl border-2 border-dashed border-wood-200 bg-white hover:border-tomato-400 transition cursor-pointer overflow-hidden flex flex-col items-center justify-center gap-1.5 text-stone-400">
+                <span class="text-2xl">📷</span>
+                <span class="text-xs font-medium">点击上传做菜成品照</span>
+              </div>
+              <div id="edit-photo-actions" class="hidden flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('edit-photo-input').click()" class="text-xs text-wood-800 bg-wood-100 hover:bg-wood-200 px-3 py-1 rounded-lg font-medium">更换照片</button>
+                <button type="button" onclick="clearEditorPhoto()" class="text-xs text-red-500 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-lg font-medium">移除照片</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5">
+              <div class="col-span-1">
+                <label class="block text-xs font-medium text-stone-600 mb-1">图标</label>
+                <input id="edit-emoji" type="text" value="🍳" class="w-full px-2 py-2.5 bg-white border border-wood-200 rounded-xl text-center text-lg" />
+              </div>
+              <div class="col-span-3">
+                <label class="block text-xs font-medium text-stone-600 mb-1">菜名 *</label>
+                <input id="edit-name" type="text" placeholder="如：番茄炒蛋" class="w-full px-3 py-2.5 bg-white border border-wood-200 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">耗时(分钟)</label>
+                <input id="edit-time" type="number" value="15" min="1" class="w-full px-3 py-2 bg-white border border-wood-200 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">难度</label>
+                <select id="edit-difficulty" class="w-full px-2.5 py-2 bg-white border border-wood-200 rounded-xl text-sm">
+                  <option value="简单">简单</option>
+                  <option value="中等">中等</option>
+                  <option value="大厨">大厨</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">基准人数</label>
+                <input id="edit-servings" type="number" value="2" min="1" max="10" class="w-full px-3 py-2 bg-white border border-wood-200 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1.5">分类标签（可多选）</label>
+              <div id="edit-tags-container" class="flex flex-wrap gap-2">
+                <!-- 动态渲染 -->
+              </div>
+            </div>
+
+            <!-- 结构化食材列表 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-wood-900">食材清单 *</label>
+                <button onclick="addIngredientRow()" class="text-xs text-tomato-600 font-semibold px-2 py-1 rounded-lg bg-tomato-50">+ 加一项</button>
+              </div>
+              <div id="edit-ingredients-list" class="space-y-2">
+                <!-- 动态行 -->
+              </div>
+            </div>
+
+            <!-- 步骤列表 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-wood-900">制作步骤 *</label>
+                <button onclick="addStepRow()" class="text-xs text-tomato-600 font-semibold px-2 py-1 rounded-lg bg-tomato-50">+ 加一步</button>
+              </div>
+              <div id="edit-steps-list" class="space-y-2">
+                <!-- 动态行 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部保存按钮（仅手动模式显示） -->
+        <div id="editor-footer" class="hidden bg-white px-5 py-3 border-t border-wood-200/70 shrink-0">
+          <button onclick="saveRecipeFromForm()" class="w-full py-3 bg-tomato-500 hover:bg-tomato-600 active:scale-95 text-white rounded-2xl text-sm font-bold shadow-sm transition">
+            保存到家庭菜谱库
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 弹窗 4：通用确认框（替代 confirm） ================= -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-xl animate-fade-in space-y-4 text-center">
+        <h3 id="confirm-title" class="text-base font-bold text-wood-900">确认操作</h3>
+        <p id="confirm-message" class="text-xs text-stone-500 leading-relaxed"></p>
+        <div class="flex gap-2.5 pt-1">
+          <button onclick="closeModal('confirm-modal')" class="flex-1 py-2.5 bg-stone-100 text-stone-700 rounded-xl text-sm font-medium">取消</button>
+          <button id="confirm-ok-btn" class="flex-1 py-2.5 bg-red-500 text-white rounded-xl text-sm font-semibold">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast 轻提示 -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-wood-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap max-w-[90vw] truncate">
+    </div>
+
+  </div>
+
+  <!-- 应用核心逻辑（云端 SDK 按需加载，独立打包时 100% 离线可用） -->
+  <script type="module">
+    let fbTools = { doc: null, setDoc: null, onSnapshot: null };
+
+    // ==================== 常量与预置数据 ====================
+    const CATEGORIES = ['全部', '快手菜', '下饭菜', '减脂', '硬菜', '汤羹', '甜点', '小吃'];
+    const EDITABLE_TAGS = ['快手菜', '下饭菜', '减脂', '硬菜', '汤羹', '甜点', '小吃'];
+    const INGREDIENT_CATEGORIES = ['蔬菜水果', '肉蛋海鲜', '主食豆制品', '常备调料'];
+    const QUICK_FRIDGE_ITEMS = [
+      '番茄', '鸡蛋', '土豆', '鸡翅', '五花肉', '牛肉', '老豆腐',
+      '青椒', '黄瓜', '西兰花', '纯牛奶', '葱', '蒜', '胡萝卜'
+    ];
+
+    const SEED_RECIPES = [
+      {
+        id: 'seed_1',
+        name: '浓汁番茄炒蛋',
+        emoji: '🍅',
+        time: 10,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['快手菜', '下饭菜'],
+        ingredients: [
+          { name: '番茄', amount: 2, unit: '个', category: '蔬菜水果' },
+          { name: '鸡蛋', amount: 3, unit: '个', category: '肉蛋海鲜' },
+          { name: '葱', amount: 1, unit: '根', category: '蔬菜水果' },
+          { name: '白糖', amount: 0.5, unit: '勺', category: '常备调料' },
+          { name: '盐', amount: 0, unit: '适量', category: '常备调料' },
+          { name: '食用油', amount: 0, unit: '适量', category: '常备调料' }
+        ],
+        steps: [
+          '番茄去蒂切滚刀块，鸡蛋打散加少许盐和一勺清水搅匀，葱切葱花。',
+          '热锅多倒油，油热倒入蛋液快速滑炒至凝固定型，盛出备用。',
+          '锅留底油，中火翻炒番茄3分钟炒出浓浓沙汁，加半勺白糖和适量盐调味。',
+          '倒回炒好的鸡蛋翻炒30秒吸满汤汁，撒葱花出锅。'
+        ]
+      },
+      {
+        id: 'seed_2',
+        name: '可乐鸡翅',
+        emoji: '🍗',
+        time: 25,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['硬菜', '下饭菜'],
+        ingredients: [
+          { name: '鸡翅', amount: 8, unit: '个', category: '肉蛋海鲜' },
+          { name: '可乐', amount: 250, unit: '毫升', category: '常备调料' },
+          { name: '姜', amount: 3, unit: '片', category: '蔬菜水果' },
+          { name: '料酒', amount: 1, unit: '勺', category: '常备调料' },
+          { name: '生抽', amount: 2, unit: '勺', category: '常备调料' },
+          { name: '老抽', amount: 0.5, unit: '勺', category: '常备调料' }
+        ],
+        steps: [
+          '鸡翅两面划两刀方便入味，冷水下锅加姜片和料酒焯水3分钟，捞出洗净沥干。',
+          '平底锅少油，中小火将鸡翅两面煎4分钟至表面金黄微焦。',
+          '倒入可乐没过鸡翅，加生抽和老抽，盖盖中小火焖煮12分钟。',
+          '开盖转大火收汁2分钟至汤汁浓稠包裹鸡翅，撒白芝麻即可。'
+        ]
+      },
+      {
+        id: 'seed_3',
+        name: '蒜蓉西兰花炒虾仁',
+        emoji: '🥦',
+        time: 15,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['减脂', '快手菜'],
+        ingredients: [
+          { name: '西兰花', amount: 1, unit: '颗', category: '蔬菜水果' },
+          { name: '虾仁', amount: 200, unit: '克', category: '肉蛋海鲜' },
+          { name: '蒜', amount: 4, unit: '瓣', category: '蔬菜水果' },
+          { name: '蚝油', amount: 1, unit: '勺', category: '常备调料' },
+          { name: '盐', amount: 0, unit: '适量', category: '常备调料' }
+        ],
+        steps: [
+          '西兰花掰小朵洗净，水开加少许盐和油焯烫2分钟捞出沥干；虾仁加黑胡椒腌5分钟。',
+          '热锅少油，放入蒜末爆香，下虾仁炒至变红卷曲。',
+          '倒入西兰花，加蚝油和少许盐大火翻炒1分钟即可出锅。'
+        ]
+      },
+      {
+        id: 'seed_4',
+        name: '酸辣土豆丝',
+        emoji: '🥔',
+        time: 15,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['快手菜', '下饭菜'],
+        ingredients: [
+          { name: '土豆', amount: 2, unit: '个', category: '蔬菜水果' },
+          { name: '青椒', amount: 1, unit: '个', category: '蔬菜水果' },
+          { name: '蒜', amount: 3, unit: '瓣', category: '蔬菜水果' },
+          { name: '陈醋', amount: 2, unit: '勺', category: '常备调料' },
+          { name: '生抽', amount: 1, unit: '勺', category: '常备调料' },
+          { name: '干辣椒', amount: 3, unit: '个', category: '常备调料' }
+        ],
+        steps: [
+          '土豆切细丝，用清水淘洗两遍去淀粉，浸泡5分钟后沥干；青椒切丝。',
+          '热锅倒油，小火爆香蒜末和干辣椒段，沿锅边淋入1勺陈醋激香。',
+          '转大火倒入土豆丝和青椒丝翻炒2分钟至断生，加生抽、盐和剩余陈醋炒匀出锅。'
+        ]
+      },
+      {
+        id: 'seed_5',
+        name: '番茄金针菇肥牛汤',
+        emoji: '🍲',
+        time: 20,
+        difficulty: '中等',
+        servings: 3,
+        tags: ['汤羹', '下饭菜'],
+        ingredients: [
+          { name: '番茄', amount: 2, unit: '个', category: '蔬菜水果' },
+          { name: '肥牛卷', amount: 250, unit: '克', category: '肉蛋海鲜' },
+          { name: '金针菇', amount: 1, unit: '把', category: '蔬菜水果' },
+          { name: '葱', amount: 1, unit: '根', category: '蔬菜水果' },
+          { name: '番茄酱', amount: 1, unit: '勺', category: '常备调料' },
+          { name: '生抽', amount: 1, unit: '勺', category: '常备调料' }
+        ],
+        steps: [
+          '肥牛卷冷水下锅焯烫30秒变色即捞出；番茄切小丁，金针菇去根洗净。',
+          '热锅爆香葱花，倒入番茄丁和番茄酱炒出红汁，加入足量开水煮沸。',
+          '下金针菇中火煮3分钟，放入肥牛卷，加生抽和盐调味再煮1分钟即可。'
+        ]
+      },
+      {
+        id: 'seed_6',
+        name: '香煎蛋抱豆腐',
+        emoji: '🧈',
+        time: 15,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['减脂', '下饭菜'],
+        ingredients: [
+          { name: '老豆腐', amount: 1, unit: '块', category: '主食豆制品' },
+          { name: '鸡蛋', amount: 2, unit: '个', category: '肉蛋海鲜' },
+          { name: '葱', amount: 1, unit: '根', category: '蔬菜水果' },
+          { name: '生抽', amount: 1.5, unit: '勺', category: '常备调料' },
+          { name: '蚝油', amount: 1, unit: '勺', category: '常备调料' }
+        ],
+        steps: [
+          '老豆腐切厚片，鸡蛋打散；调一碗料汁：生抽、蚝油加半碗清水搅匀。',
+          '豆腐片两面蘸满蛋液，平底锅刷油，小火将豆腐两面各煎3分钟至金黄。',
+          '倒入调好的料汁，中小火焖煮3分钟至入味收汁，撒上葱花即可。'
+        ]
+      },
+      {
+        id: 'seed_7',
+        name: '奶香双皮奶',
+        emoji: '🍮',
+        time: 20,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['甜点'],
+        ingredients: [
+          { name: '纯牛奶', amount: 250, unit: '毫升', category: '主食豆制品' },
+          { name: '鸡蛋', amount: 2, unit: '个', category: '肉蛋海鲜' },
+          { name: '白糖', amount: 15, unit: '克', category: '常备调料' }
+        ],
+        steps: [
+          '纯牛奶倒入碗中，微波炉高火加热2分钟或小火煮至微沸，静置放凉至表面结出一层奶皮。',
+          '蛋清与蛋黄分离，只取蛋清加白糖搅拌均匀，将放凉的牛奶沿着碗边倒出大部分到蛋清里（留少许底托住奶皮）搅匀并过筛。',
+          '将牛奶蛋清液沿碗边缓缓倒回奶皮下方，盖上保鲜膜扎几个小孔，水开后中小火蒸12分钟，关火焖3分钟即可。'
+        ]
+      },
+      {
+        id: 'seed_8',
+        name: '椒盐小土豆',
+        emoji: '🍟',
+        time: 20,
+        difficulty: '简单',
+        servings: 2,
+        tags: ['小吃', '快手菜'],
+        ingredients: [
+          { name: '土豆', amount: 400, unit: '克', category: '蔬菜水果' },
+          { name: '葱', amount: 1, unit: '根', category: '蔬菜水果' },
+          { name: '椒盐', amount: 1, unit: '勺', category: '常备调料' },
+          { name: '辣椒粉', amount: 0.5, unit: '勺', category: '常备调料' },
+          { name: '食用油', amount: 0, unit: '适量', category: '常备调料' }
+        ],
+        steps: [
+          '小土豆洗净（或大土豆切小块），冷水下锅煮10分钟至用筷子能轻松扎透，捞出沥干并轻轻压扁。',
+          '平底锅多倒一点油，中小火将土豆两面各煎3分钟至外皮金黄酥脆。',
+          '倒出多余底油，撒入椒盐、辣椒粉和葱花快速翻炒均匀即可出锅。'
+        ]
+      }
+    ];
+
+    // ==================== 全局应用状态 ====================
+    const state = {
+      spaceId: localStorage.getItem('warm_kitchen_space_id') || 'zdjd',
+      activeTab: 'recipes',
+      selectedCategory: '全部',
+      recipes: [],
+      fridge: ['番茄', '鸡蛋', '土豆', '纯牛奶'],
+      menuPool: [], // [{ recipeId, servings }]
+      extraShopping: [], // [{ id, name, checked }]
+      checkedShoppingKeys: [], // string[]
+      detailRecipeId: null,
+      detailServings: 2,
+      editingPhoto: '',
+      aiSuggestions: [],
+      useFirebase: false,
+      db: null,
+      unsubscribe: null,
+      timer: {
+        intervalId: null,
+        remainingSeconds: 0,
+        paused: false,
+        label: ''
+      },
+      eggIndex: 0
+    };
+
+    const KANG_EGG_QUOTES = [
+      '真的假的？我靠真开播了！🍳',
+      '我没串啊，我真是真爱粉！',
+      '没胖！我真比以前瘦了！💪',
+      '今天不串台，先给家人整两道硬菜！'
+    ];
+
+    function triggerKangEgg() {
+      const msg = KANG_EGG_QUOTES[state.eggIndex % KANG_EGG_QUOTES.length];
+      state.eggIndex += 1;
+      showToast(msg, 2800);
+    }
+
+    // ==================== 工具函数 ====================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, duration = 2400) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    function formatAmount(num) {
+      if (!num || isNaN(num)) return '';
+      const rounded = Math.round(num * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    // 前端自动压缩图片，避免手机原图过大导致存储/同步失败
+    function compressImageFile(file, maxSize = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('请选择图片文件'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width > height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => reject(new Error('图片读取失败'));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('文件读取失败'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.onclick = () => {
+        closeModal('confirm-modal');
+        onConfirm();
+      };
+      openModal('confirm-modal');
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-status');
+      if (!dot || !label) return;
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'cloud' ? 'bg-emerald-500' :
+        mode === 'local' ? 'bg-sky-500' : 'bg-amber-400'
+      );
+    }
+
+    function getDefaultSpaceData() {
+      return {
+        recipes: JSON.parse(JSON.stringify(SEED_RECIPES)),
+        fridge: ['番茄', '鸡蛋', '土豆', '纯牛奶'],
+        menuPool: [{ recipeId: 'seed_1', servings: 2 }],
+        extraShopping: [],
+        checkedShoppingKeys: []
+      };
+    }
+
+    // ==================== 数据持久化（云端 Firebase / 本地 LocalStorage 双兼容） ====================
+    function getSafeDocKey(spaceName) {
+      return encodeURIComponent(spaceName.trim() || 'zdjd');
+    }
+
+    async function persistState() {
+      const payload = {
+        recipes: state.recipes,
+        fridge: state.fridge,
+        menuPool: state.menuPool,
+        extraShopping: state.extraShopping,
+        checkedShoppingKeys: state.checkedShoppingKeys,
+        updatedAt: Date.now()
+      };
+
+      // 始终保存一份本地缓存
+      try {
+        localStorage.setItem(`warm_kitchen_data_${state.spaceId}`, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('LocalStorage 写入失败:', e);
+      }
+
+      if (state.useFirebase && state.db && fbTools.doc && fbTools.setDoc) {
+        try {
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'warm-kitchen-default';
+          const ref = fbTools.doc(state.db, 'artifacts', appId, 'public', 'data', 'family_spaces', getSafeDocKey(state.spaceId));
+          await fbTools.setDoc(ref, payload, { merge: true });
+        } catch (err) {
+          console.error('云端同步失败:', err);
+          setSyncStatus('local', '本地已保存（云端离线）');
+        }
+      }
+    }
+
+    function applySpaceData(data) {
+      const fallback = getDefaultSpaceData();
+      state.recipes = Array.isArray(data?.recipes) && data.recipes.length > 0 ? data.recipes : fallback.recipes;
+      state.fridge = Array.isArray(data?.fridge) ? data.fridge : fallback.fridge;
+      state.menuPool = Array.isArray(data?.menuPool) ? data.menuPool : [];
+      state.extraShopping = Array.isArray(data?.extraShopping) ? data.extraShopping : [];
+      state.checkedShoppingKeys = Array.isArray(data?.checkedShoppingKeys) ? data.checkedShoppingKeys : [];
+      renderAll();
+    }
+
+    function loadLocalSpace(spaceId) {
+      const raw = localStorage.getItem(`warm_kitchen_data_${spaceId}`);
+      if (raw) {
+        try {
+          applySpaceData(JSON.parse(raw));
+          return;
+        } catch (e) {
+          console.warn('解析本地缓存失败，使用默认数据');
+        }
+      }
+      const initial = getDefaultSpaceData();
+      applySpaceData(initial);
+      persistState();
+    }
+
+    function subscribeToSpace(spaceId) {
+      state.spaceId = spaceId;
+      localStorage.setItem('warm_kitchen_space_id', spaceId);
+      document.getElementById('current-space-label').textContent = spaceId;
+
+      if (state.unsubscribe) {
+        state.unsubscribe();
+        state.unsubscribe = null;
+      }
+
+      if (state.useFirebase && state.db && fbTools.doc && fbTools.onSnapshot) {
+        setSyncStatus('loading', '同步空间中...');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'warm-kitchen-default';
+        const ref = fbTools.doc(state.db, 'artifacts', appId, 'public', 'data', 'family_spaces', getSafeDocKey(spaceId));
+        state.unsubscribe = fbTools.onSnapshot(ref, (snap) => {
+          if (snap.exists()) {
+            applySpaceData(snap.data());
+            setSyncStatus('cloud', '云端实时同步中');
+          } else {
+            const initial = getDefaultSpaceData();
+            applySpaceData(initial);
+            persistState();
+            setSyncStatus('cloud', '已创建云端空间');
+          }
+        }, (err) => {
+          console.warn('Firestore 监听异常，降级为本地模式:', err);
+          state.useFirebase = false;
+          setSyncStatus('local', '本地模式 · 自动保存');
+          loadLocalSpace(spaceId);
+        });
+      } else {
+        setSyncStatus('local', '本地模式 · 自动保存');
+        loadLocalSpace(spaceId);
+      }
+    }
+
+    async function initStorage() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          if (cfg && cfg.apiKey) {
+            const [appMod, authMod, dbMod] = await Promise.all([
+              import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+              import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+              import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+            ]);
+            fbTools = { doc: dbMod.doc, setDoc: dbMod.setDoc, onSnapshot: dbMod.onSnapshot };
+            const app = appMod.initializeApp(cfg);
+            const auth = authMod.getAuth(app);
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await authMod.signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await authMod.signInAnonymously(auth);
+            }
+            state.db = dbMod.getFirestore(app);
+            state.useFirebase = true;
+          }
+        }
+      } catch (err) {
+        console.warn('Firebase 未启用，使用本地存储:', err);
+        state.useFirebase = false;
+      }
+      subscribeToSpace(state.spaceId);
+    }
+
+    // ==================== 页面导航与空间切换 ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['recipes', 'fridge', 'shopping'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.classList.remove('text-stone-400');
+          navBtn.classList.add('text-tomato-600');
+        } else {
+          navBtn.classList.add('text-stone-400');
+          navBtn.classList.remove('text-tomato-600');
+        }
+      });
+      if (tab === 'fridge') renderFridgeTab();
+      if (tab === 'shopping') renderShoppingTab();
+    }
+
+    function openSpaceModal() {
+      document.getElementById('space-input').value = state.spaceId;
+      openModal('space-modal');
+    }
+
+    function switchFamilySpace(name) {
+      const clean = (name || '').trim();
+      if (!clean) {
+        showToast('请输入有效的家庭口令');
+        return;
+      }
+      closeModal('space-modal');
+      subscribeToSpace(clean);
+      showToast(`已进入家庭空间：${clean}`);
+    }
+
+    function confirmSwitchSpace() {
+      const val = document.getElementById('space-input').value;
+      switchFamilySpace(val);
+    }
+
+    // ==================== TAB 1：私房菜库渲染 ====================
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.selectedCategory === cat;
+        return `<button onclick="selectCategory('${escapeHtml(cat)}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+          active
+            ? 'bg-wood-900 text-white shadow-sm'
+            : 'bg-white text-stone-600 border border-wood-200/80 hover:border-tomato-300'
+        }">${escapeHtml(cat)}</button>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      renderCategoryPills();
+      renderRecipes();
+      if (cat === '减脂') {
+        showToast('没胖！我真比以前瘦了！💪');
+      }
+    }
+
+    function renderRecipes() {
+      const keyword = (document.getElementById('recipe-search')?.value || '').trim().toLowerCase();
+      const listEl = document.getElementById('recipe-list');
+
+      const filtered = state.recipes.filter(r => {
+        const matchCat = state.selectedCategory === '全部' || (r.tags || []).includes(state.selectedCategory);
+        if (!matchCat) return false;
+        if (!keyword) return true;
+        const inName = (r.name || '').toLowerCase().includes(keyword);
+        const inTags = (r.tags || []).some(t => t.toLowerCase().includes(keyword));
+        const inIng = (r.ingredients || []).some(i => (i.name || '').toLowerCase().includes(keyword));
+        return inName || inTags || inIng;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-wood-200/70 space-y-2">
+            <div class="text-3xl">🍽️</div>
+            <p class="text-sm font-semibold text-wood-900">还没有找到相关菜谱</p>
+            <p class="text-xs text-stone-400">换个关键词，或者点右上角“记新菜”添加一道私房菜吧</p>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const inMenu = state.menuPool.some(m => m.recipeId === r.id);
+        const mainIngs = (r.ingredients || [])
+          .filter(i => i.category !== '常备调料')
+          .slice(0, 4)
+          .map(i => i.name)
+          .join('、');
+        const hasPhoto = typeof r.photo === 'string' && r.photo.startsWith('data:image/');
+
+        return `
+          <div onclick="openRecipeDetail('${escapeHtml(r.id)}')" class="bg-white rounded-3xl p-4 border border-wood-200/70 shadow-sm hover:border-tomato-300 active:scale-[0.99] transition cursor-pointer flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-warmbg border border-wood-200/60 flex items-center justify-center text-3xl shrink-0 overflow-hidden relative">
+              ${hasPhoto
+                ? `<img src="${r.photo}" alt="${escapeHtml(r.name)}" class="w-full h-full object-cover" />`
+                : escapeHtml(r.emoji || '🍳')}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-wood-900 truncate">${escapeHtml(r.name)}</h3>
+                <span class="text-[11px] text-stone-400 shrink-0">⏱ ${r.time || 15}分</span>
+              </div>
+              <p class="text-xs text-stone-500 truncate mt-1">${escapeHtml(mainIngs || '家常美味')}</p>
+              <div class="flex items-center justify-between mt-2">
+                <div class="flex flex-wrap gap-1">
+                  ${(r.tags || []).slice(0, 3).map(t => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-tomato-50 text-tomato-700 font-medium">${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <button onclick="event.stopPropagation(); toggleRecipeInMenu('${escapeHtml(r.id)}')" class="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-xl transition ${
+                  inMenu
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-warmbg text-wood-800 border border-wood-200 hover:bg-tomato-50 hover:text-tomato-600'
+                }">
+                  ${inMenu ? '✓ 已点' : '+ 点菜'}
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ==================== 菜谱详情抽屉 + 份量换算 + 厨房倒计时 ====================
+    function openRecipeDetail(recipeId) {
+      const recipe = state.recipes.find(r => r.id === recipeId);
+      if (!recipe) return;
+      state.detailRecipeId = recipeId;
+      state.detailServings = recipe.servings || 2;
+      renderRecipeDetail();
+      openModal('detail-modal');
+    }
+
+    function changeDetailServings(delta) {
+      const next = Math.min(12, Math.max(1, state.detailServings + delta));
+      state.detailServings = next;
+      renderRecipeDetail();
+    }
+
+    function extractDurationSeconds(stepText) {
+      const minMatch = stepText.match(/(\d+(?:\.\d+)?)\s*分钟/);
+      if (minMatch) return Math.round(parseFloat(minMatch[1]) * 60);
+      const secMatch = stepText.match(/(\d+)\s*秒/);
+      if (secMatch) return parseInt(secMatch[1], 10);
+      return 0;
+    }
+
+    function renderRecipeDetail() {
+      const recipe = state.recipes.find(r => r.id === state.detailRecipeId);
+      if (!recipe) return;
+
+      const baseServings = recipe.servings || 2;
+      const ratio = state.detailServings / baseServings;
+
+      document.getElementById('detail-emoji').textContent = recipe.emoji || '🍳';
+      document.getElementById('detail-title').textContent = recipe.name;
+      document.getElementById('detail-servings-text').textContent = `${state.detailServings}人`;
+
+      document.getElementById('detail-meta').innerHTML = `
+        <span class="bg-warmbg px-2 py-0.5 rounded-lg border border-wood-200/70">⏱ ${recipe.time || 15}分钟</span>
+        <span class="bg-warmbg px-2 py-0.5 rounded-lg border border-wood-200/70">🔥 ${escapeHtml(recipe.difficulty || '简单')}</span>
+        ${(recipe.tags || []).map(t => `<span class="bg-tomato-50 text-tomato-700 px-2 py-0.5 rounded-lg font-medium">${escapeHtml(t)}</span>`).join('')}
+      `;
+
+      // 成品实拍图区域
+      const photoSection = document.getElementById('detail-photo-section');
+      const hasPhoto = typeof recipe.photo === 'string' && recipe.photo.startsWith('data:image/');
+      if (hasPhoto) {
+        photoSection.innerHTML = `
+          <div class="relative rounded-2xl overflow-hidden border border-wood-200/70 shadow-sm bg-stone-100">
+            <img src="${recipe.photo}" alt="${escapeHtml(recipe.name)}" class="w-full h-52 object-cover" />
+            <div class="absolute bottom-2.5 right-2.5 flex gap-1.5">
+              <button onclick="document.getElementById('detail-photo-input').click()" class="px-3 py-1.5 rounded-xl bg-black/60 hover:bg-black/75 text-white text-xs font-medium backdrop-blur-xs transition">📷 换一张</button>
+              <button onclick="removeDetailPhoto()" class="px-2.5 py-1.5 rounded-xl bg-black/60 hover:bg-red-600/80 text-white text-xs font-medium backdrop-blur-xs transition">删除</button>
+            </div>
+          </div>`;
+      } else {
+        photoSection.innerHTML = `
+          <button onclick="document.getElementById('detail-photo-input').click()" class="w-full py-3 px-4 rounded-2xl border border-dashed border-wood-200 bg-white hover:border-tomato-400 active:scale-[0.99] transition flex items-center justify-center gap-2 text-xs font-semibold text-wood-800">
+            <span class="text-base">📸</span>
+            <span>刚做好这道菜？点击晒一张成品照</span>
+          </button>`;
+      }
+
+      // 食材表
+      document.getElementById('detail-ingredients').innerHTML = (recipe.ingredients || []).map(ing => {
+        const hasInFridge = state.fridge.some(f => ing.name.includes(f) || f.includes(ing.name));
+        const scaled = ing.amount > 0 ? `${formatAmount(ing.amount * ratio)} ${ing.unit || ''}` : (ing.unit || '适量');
+        return `
+          <div class="px-4 py-2.5 flex items-center justify-between text-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-medium text-wood-900">${escapeHtml(ing.name)}</span>
+              ${hasInFridge && ing.category !== '常备调料' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">冰箱有</span>' : ''}
+            </div>
+            <span class="text-xs font-semibold text-tomato-600 shrink-0">${escapeHtml(scaled.trim())}</span>
+          </div>`;
+      }).join('');
+
+      // 步骤列表（智能识别时间并附带倒计时按钮）
+      document.getElementById('detail-steps').innerHTML = (recipe.steps || []).map((step, idx) => {
+        const secs = extractDurationSeconds(step);
+        const minsLabel = secs >= 60 ? `${Math.round(secs / 60)}分钟` : `${secs}秒`;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-wood-200/70 flex gap-3">
+            <div class="w-6 h-6 rounded-full bg-tomato-100 text-tomato-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</div>
+            <div class="flex-1 space-y-2">
+              <p class="text-sm text-stone-700 leading-relaxed">${escapeHtml(step)}</p>
+              ${secs > 0 ? `
+                <button onclick="startTimer(${secs}, '${escapeHtml(recipe.name)} · 步骤${idx + 1}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-wood-900 border border-amber-200 text-xs font-semibold transition active:scale-95">
+                  <span>⏱️</span><span>开启 ${minsLabel} 倒计时</span>
+                </button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      // 底部按钮
+      const inMenu = state.menuPool.some(m => m.recipeId === recipe.id);
+      const addBtn = document.getElementById('detail-add-menu-btn');
+      addBtn.textContent = inMenu ? `更新点菜份量（${state.detailServings}人份）` : `加入点菜池（${state.detailServings}人份）`;
+      addBtn.onclick = () => {
+        const existing = state.menuPool.find(m => m.recipeId === recipe.id);
+        if (existing) {
+          existing.servings = state.detailServings;
+        } else {
+          state.menuPool.push({ recipeId: recipe.id, servings: state.detailServings });
+        }
+        persistState();
+        renderAll();
+        closeModal('detail-modal');
+        showToast(`已将「${recipe.name}」加入点菜池`);
+      };
+
+      document.getElementById('detail-edit-btn').onclick = () => {
+        closeModal('detail-modal');
+        openEditRecipeModal(recipe);
+      };
+
+      document.getElementById('detail-delete-btn').onclick = () => {
+        openConfirmModal('删除菜谱', `确定要从家庭菜谱库中删除「${recipe.name}」吗？`, () => {
+          state.recipes = state.recipes.filter(r => r.id !== recipe.id);
+          state.menuPool = state.menuPool.filter(m => m.recipeId !== recipe.id);
+          persistState();
+          closeModal('detail-modal');
+          renderAll();
+          showToast('已删除菜谱');
+        });
+      };
+    }
+
+    async function handleDetailPhotoUpload(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !state.detailRecipeId) return;
+      try {
+        showToast('正在压缩并上传照片...');
+        const compressed = await compressImageFile(file);
+        const recipe = state.recipes.find(r => r.id === state.detailRecipeId);
+        if (!recipe) return;
+        recipe.photo = compressed;
+        persistState();
+        renderRecipeDetail();
+        renderRecipes();
+        showToast('📸 成品照已上传，卖相真不错！');
+      } catch (err) {
+        console.error(err);
+        showToast('照片处理失败，请换一张试试');
+      }
+    }
+
+    function removeDetailPhoto() {
+      const recipe = state.recipes.find(r => r.id === state.detailRecipeId);
+      if (!recipe) return;
+      delete recipe.photo;
+      persistState();
+      renderRecipeDetail();
+      renderRecipes();
+      showToast('已移除成品照');
+    }
+
+    // ==================== 厨房倒计时器 ====================
+    function playTimerBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [0, 0.25, 0.5].forEach(delay => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.2);
+        });
+      } catch (e) {
+        // 忽略浏览器音频自动播放限制
+      }
+    }
+
+    function updateTimerUI() {
+      const bar = document.getElementById('active-timer-bar');
+      if (state.timer.remainingSeconds <= 0 && !state.timer.intervalId) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const mins = String(Math.floor(state.timer.remainingSeconds / 60)).padStart(2, '0');
+      const secs = String(state.timer.remainingSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-label').textContent = state.timer.label || '烹饪倒计时';
+      document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+      document.getElementById('timer-toggle-btn').textContent = state.timer.paused ? '继续' : '暂停';
+    }
+
+    function startTimer(seconds, label) {
+      stopTimer(true);
+      state.timer.remainingSeconds = seconds;
+      state.timer.paused = false;
+      state.timer.label = label;
+      updateTimerUI();
+      showToast(`已开始倒计时：${label}`);
+
+      state.timer.intervalId = setInterval(() => {
+        if (state.timer.paused) return;
+        state.timer.remainingSeconds -= 1;
+        if (state.timer.remainingSeconds <= 0) {
+          state.timer.remainingSeconds = 0;
+          clearInterval(state.timer.intervalId);
+          state.timer.intervalId = null;
+          updateTimerUI();
+          playTimerBeep();
+          showToast(`⏰ 时间到！${state.timer.label}`, 5000);
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function toggleTimerPause() {
+      state.timer.paused = !state.timer.paused;
+      updateTimerUI();
+    }
+
+    function stopTimer(silent = false) {
+      if (state.timer.intervalId) {
+        clearInterval(state.timer.intervalId);
+        state.timer.intervalId = null;
+      }
+      state.timer.remainingSeconds = 0;
+      state.timer.paused = false;
+      document.getElementById('active-timer-bar').classList.add('hidden');
+      if (!silent) showToast('已结束倒计时');
+    }
+
+    // ==================== TAB 2：冰箱配菜 & AI 灵感 ====================
+    function renderFridgeTab() {
+      document.getElementById('fridge-count-badge').textContent = `${state.fridge.length} 样`;
+
+      const allChips = Array.from(new Set([...QUICK_FRIDGE_ITEMS, ...state.fridge]));
+      document.getElementById('fridge-quick-chips').innerHTML = allChips.map(item => {
+        const selected = state.fridge.includes(item);
+        return `<button onclick="toggleFridgeItem('${escapeHtml(item)}')" class="px-3 py-1.5 rounded-xl text-xs font-medium transition active:scale-95 ${
+          selected
+            ? 'bg-tomato-500 text-white shadow-sm'
+            : 'bg-warmbg text-stone-600 border border-wood-200 hover:border-tomato-300'
+        }">${selected ? '✓ ' : ''}${escapeHtml(item)}</button>`;
+      }).join('');
+
+      // 匹配私房菜
+      const matchContainer = document.getElementById('fridge-match-list');
+      if (state.fridge.length === 0) {
+        matchContainer.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center text-xs text-stone-400 border border-wood-200/70">请先在上方点选家里现有的食材</div>`;
+        return;
+      }
+
+      const ranked = state.recipes.map(recipe => {
+        const mainIngs = (recipe.ingredients || []).filter(i => i.category !== '常备调料');
+        const matched = [];
+        const missing = [];
+        mainIngs.forEach(ing => {
+          const hit = state.fridge.some(f => ing.name.includes(f) || f.includes(ing.name));
+          if (hit) matched.push(ing.name);
+          else missing.push(ing.name);
+        });
+        const score = mainIngs.length > 0 ? Math.round((matched.length / mainIngs.length) * 100) : 0;
+        return { recipe, matched, missing, score };
+      }).sort((a, b) => b.score - a.score || a.missing.length - b.missing.length);
+
+      matchContainer.innerHTML = ranked.map(({ recipe, matched, missing, score }) => `
+        <div onclick="openRecipeDetail('${escapeHtml(recipe.id)}')" class="bg-white rounded-3xl p-4 border border-wood-200/70 shadow-sm cursor-pointer active:scale-[0.99] transition space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xl">${escapeHtml(recipe.emoji || '🍳')}</span>
+              <h4 class="text-sm font-bold text-wood-900 truncate">${escapeHtml(recipe.name)}</h4>
+            </div>
+            <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${
+              score === 100 ? 'bg-emerald-100 text-emerald-700' :
+              score >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-500'
+            }">匹配 ${score}%</span>
+          </div>
+          <div class="text-xs flex flex-wrap gap-x-3 gap-y-1">
+            ${matched.length > 0 ? `<span class="text-emerald-700">✓ 已有：${escapeHtml(matched.join('、'))}</span>` : ''}
+            ${missing.length > 0 ? `<span class="text-tomato-600">缺：${escapeHtml(missing.join('、'))}</span>` : '<span class="text-emerald-600 font-semibold">🎉 食材齐全，现在就能做！</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleFridgeItem(item) {
+      if (state.fridge.includes(item)) {
+        state.fridge = state.fridge.filter(i => i !== item);
+      } else {
+        state.fridge.push(item);
+      }
+      persistState();
+      renderFridgeTab();
+      renderShoppingList();
+    }
+
+    function addCustomFridgeItem() {
+      const input = document.getElementById('custom-fridge-input');
+      const val = (input.value || '').trim();
+      if (!val) return;
+      if (!state.fridge.includes(val)) {
+        state.fridge.push(val);
+        persistState();
+        renderFridgeTab();
+        renderShoppingList();
+      }
+      input.value = '';
+    }
+
+    // ==================== TAB 3：点菜池 & 智能合并买菜清单 ====================
+    function toggleRecipeInMenu(recipeId) {
+      const idx = state.menuPool.findIndex(m => m.recipeId === recipeId);
+      if (idx >= 0) {
+        state.menuPool.splice(idx, 1);
+        showToast('已从点菜池移除');
+      } else {
+        const r = state.recipes.find(item => item.id === recipeId);
+        state.menuPool.push({ recipeId, servings: r?.servings || 2 });
+        showToast(`已点菜：${r?.name || ''}`);
+      }
+      persistState();
+      renderAll();
+    }
+
+    function updateMenuPoolServings(recipeId, delta) {
+      const item = state.menuPool.find(m => m.recipeId === recipeId);
+      if (!item) return;
+      item.servings = Math.min(12, Math.max(1, (item.servings || 2) + delta));
+      persistState();
+      renderShoppingTab();
+    }
+
+    function pickRandomRecipes() {
+      if (state.recipes.length === 0) return;
+      const pool = [...state.recipes].sort(() => Math.random() - 0.5).slice(0, 2);
+      state.menuPool = pool.map(r => ({ recipeId: r.id, servings: r.servings || 2 }));
+      persistState();
+      renderAll();
+      showToast(`真的假的？今晚就整这两道：${pool.map(r => r.name).join(' + ')}`);
+    }
+
+    function renderShoppingTab() {
+      // 渲染点菜池
+      const poolEl = document.getElementById('menu-pool-list');
+      const validPool = state.menuPool
+        .map(m => ({ ...m, recipe: state.recipes.find(r => r.id === m.recipeId) }))
+        .filter(m => m.recipe);
+
+      if (validPool.length === 0) {
+        poolEl.innerHTML = `<div class="text-center py-4 text-xs text-stone-400">点菜池还是空的，去“私房菜库”点几道菜，或点右上角“随机选2道”吧</div>`;
+      } else {
+        poolEl.innerHTML = validPool.map(({ recipe, servings }) => `
+          <div class="flex items-center justify-between gap-2 bg-warmbg px-3 py-2.5 rounded-2xl border border-wood-200/60">
+            <div onclick="openRecipeDetail('${escapeHtml(recipe.id)}')" class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+              <span class="text-lg">${escapeHtml(recipe.emoji || '🍳')}</span>
+              <span class="text-sm font-semibold text-wood-900 truncate">${escapeHtml(recipe.name)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="updateMenuPoolServings('${escapeHtml(recipe.id)}', -1)" class="w-7 h-7 rounded-lg bg-white border border-wood-200 text-xs font-bold">−</button>
+              <span class="text-xs font-bold text-tomato-600 w-9 text-center">${servings}人</span>
+              <button onclick="updateMenuPoolServings('${escapeHtml(recipe.id)}', 1)" class="w-7 h-7 rounded-lg bg-white border border-wood-200 text-xs font-bold">+</button>
+              <button onclick="toggleRecipeInMenu('${escapeHtml(recipe.id)}')" class="ml-1 w-7 h-7 rounded-lg text-stone-400 hover:text-red-500 hover:bg-red-50 text-xs">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderShoppingList();
+    }
+
+    function renderShoppingList() {
+      const container = document.getElementById('shopping-list-container');
+      if (!container) return;
+
+      const hideSeasoning = document.getElementById('toggle-hide-seasoning')?.checked ?? true;
+      const deductFridge = document.getElementById('toggle-deduct-fridge')?.checked ?? true;
+
+      // 合并菜谱食材
+      const mergedMap = new Map();
+      state.menuPool.forEach(entry => {
+        const recipe = state.recipes.find(r => r.id === entry.recipeId);
+        if (!recipe) return;
+        const ratio = (entry.servings || 2) / (recipe.servings || 2);
+        (recipe.ingredients || []).forEach(ing => {
+          if (hideSeasoning && ing.category === '常备调料') return;
+          if (deductFridge && state.fridge.some(f => ing.name.includes(f) || f.includes(ing.name))) return;
+
+          const unit = ing.unit || '适量';
+          const key = `${ing.name}__${unit}`;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+              key,
+              name: ing.name,
+              amount: ing.amount > 0 ? ing.amount * ratio : 0,
+              unit,
+              category: ing.category || '蔬菜水果'
+            });
+          } else {
+            const cur = mergedMap.get(key);
+            if (ing.amount > 0) cur.amount += ing.amount * ratio;
+          }
+        });
+      });
+
+      // 分组
+      const groups = {};
+      INGREDIENT_CATEGORIES.forEach(c => { groups[c] = []; });
+      groups['临时加购'] = [];
+
+      mergedMap.forEach(item => {
+        const cat = groups[item.category] ? item.category : '蔬菜水果';
+        groups[cat].push(item);
+      });
+
+      state.extraShopping.forEach(ex => {
+        groups['临时加购'].push({
+          key: `extra_${ex.id}`,
+          extraId: ex.id,
+          name: ex.name,
+          amount: 0,
+          unit: '',
+          category: '临时加购'
+        });
+      });
+
+      const sectionsHtml = Object.entries(groups)
+        .filter(([, items]) => items.length > 0)
+        .map(([cat, items]) => `
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold text-stone-400 px-1">${escapeHtml(cat)}</h4>
+            <div class="divide-y divide-stone-100 bg-warmbg/70 rounded-2xl border border-wood-200/50 overflow-hidden">
+              ${items.map(item => {
+                const checked = state.checkedShoppingKeys.includes(item.key);
+                const qtyText = item.amount > 0 ? `${formatAmount(item.amount)} ${item.unit}` : item.unit;
+                return `
+                  <label class="flex items-center justify-between px-3.5 py-2.5 cursor-pointer select-none">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleShoppingCheck('${escapeHtml(item.key)}')" class="w-4 h-4 accent-tomato-500 rounded cursor-pointer" />
+                      <span class="text-sm ${checked ? 'line-through text-stone-400' : 'text-wood-900 font-medium'} truncate">${escapeHtml(item.name)}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${qtyText ? `<span class="text-xs ${checked ? 'text-stone-300' : 'text-tomato-600 font-semibold'}">${escapeHtml(qtyText)}</span>` : ''}
+                      ${item.extraId ? `<button onclick="event.preventDefault(); removeExtraShopping('${escapeHtml(item.extraId)}')" class="text-stone-400 hover:text-red-500 text-xs px-1">✕</button>` : ''}
+                    </div>
+                  </label>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+
+      container.innerHTML = sectionsHtml || `
+        <div class="text-center py-6 text-xs text-stone-400">
+          🎉 当前没有需要采购的食材！
+        </div>`;
+    }
+
+    function toggleShoppingCheck(key) {
+      if (state.checkedShoppingKeys.includes(key)) {
+        state.checkedShoppingKeys = state.checkedShoppingKeys.filter(k => k !== key);
+      } else {
+        state.checkedShoppingKeys.push(key);
+      }
+      persistState();
+      renderShoppingList();
+    }
+
+    function addExtraShoppingItem() {
+      const input = document.getElementById('extra-shopping-input');
+      const val = (input.value || '').trim();
+      if (!val) return;
+      state.extraShopping.push({ id: String(Date.now()), name: val });
+      input.value = '';
+      persistState();
+      renderShoppingList();
+    }
+
+    function removeExtraShopping(id) {
+      state.extraShopping = state.extraShopping.filter(e => e.id !== id);
+      state.checkedShoppingKeys = state.checkedShoppingKeys.filter(k => k !== `extra_${id}`);
+      persistState();
+      renderShoppingList();
+    }
+
+    function clearCheckedShopping() {
+      const checkedExtras = new Set(
+        state.checkedShoppingKeys
+          .filter(k => k.startsWith('extra_'))
+          .map(k => k.replace('extra_', ''))
+      );
+      state.extraShopping = state.extraShopping.filter(e => !checkedExtras.has(e.id));
+      state.checkedShoppingKeys = [];
+      persistState();
+      renderShoppingList();
+      showToast('已清理勾选状态与已买加购项');
+    }
+
+    // ==================== 新增 / 编辑菜谱表单 ====================
+    function renderEditTags(selectedTags = []) {
+      const container = document.getElementById('edit-tags-container');
+      container.innerHTML = EDITABLE_TAGS.map(tag => {
+        const active = selectedTags.includes(tag);
+        return `<button type="button" data-tag="${escapeHtml(tag)}" onclick="this.classList.toggle('bg-tomato-500'); this.classList.toggle('text-white'); this.classList.toggle('bg-white'); this.classList.toggle('text-stone-600'); this.dataset.selected = this.dataset.selected === '1' ? '0' : '1';" data-selected="${active ? '1' : '0'}" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-wood-200 transition ${
+          active ? 'bg-tomato-500 text-white' : 'bg-white text-stone-600'
+        }">${escapeHtml(tag)}</button>`;
+      }).join('');
+    }
+
+    function addIngredientRow(ing = { name: '', amount: '', unit: '克', category: '蔬菜水果' }) {
+      const list = document.getElementById('edit-ingredients-list');
+      const row = document.createElement('div');
+      row.className = 'ing-row grid grid-cols-12 gap-1.5 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="食材名" value="${escapeHtml(ing.name || '')}" class="ing-name col-span-4 px-2.5 py-2 bg-white border border-wood-200 rounded-xl text-xs" />
+        <input type="number" step="0.5" placeholder="量" value="${ing.amount !== undefined && ing.amount !== '' ? ing.amount : ''}" class="ing-amount col-span-2 px-2 py-2 bg-white border border-wood-200 rounded-xl text-xs" />
+        <input type="text" placeholder="单位" value="${escapeHtml(ing.unit || '克')}" class="ing-unit col-span-2 px-2 py-2 bg-white border border-wood-200 rounded-xl text-xs" />
+        <select class="ing-cat col-span-3 px-1.5 py-2 bg-white border border-wood-200 rounded-xl text-[11px]">
+          ${INGREDIENT_CATEGORIES.map(c => `<option value="${c}" ${ing.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-stone-400 hover:text-red-500 text-sm text-center">✕</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function addStepRow(text = '') {
+      const list = document.getElementById('edit-steps-list');
+      const row = document.createElement('div');
+      row.className = 'step-row flex gap-1.5 items-start';
+      row.innerHTML = `
+        <textarea rows="2" placeholder="输入具体做法（写明几分钟可自动触发倒计时）" class="step-text flex-1 px-3 py-2 bg-white border border-wood-200 rounded-xl text-xs">${escapeHtml(text)}</textarea>
+        <button type="button" onclick="this.parentElement.remove()" class="mt-2 text-stone-400 hover:text-red-500 text-sm px-1">✕</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function switchEditorMode(mode) {
+      const isAi = mode === 'ai';
+      document.getElementById('editor-ai-panel').classList.toggle('hidden', !isAi);
+      document.getElementById('editor-manual-panel').classList.toggle('hidden', isAi);
+      document.getElementById('editor-footer').classList.toggle('hidden', isAi);
+
+      const aiBtn = document.getElementById('tab-btn-ai');
+      const manualBtn = document.getElementById('tab-btn-manual');
+      if (isAi) {
+        aiBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-tomato-50 text-tomato-600 border border-tomato-200';
+        manualBtn.className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-stone-100 text-stone-600';
+      } else {
+        manualBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-tomato-50 text-tomato-600 border border-tomato-200';
+        aiBtn.className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-stone-100 text-stone-600';
+      }
+    }
+
+    function fillEditorForm(recipe) {
+      document.getElementById('edit-recipe-id').value = recipe.id || '';
+      document.getElementById('edit-emoji').value = recipe.emoji || '🍳';
+      document.getElementById('edit-name').value = recipe.name || '';
+      document.getElementById('edit-time').value = recipe.time || 15;
+      document.getElementById('edit-difficulty').value = recipe.difficulty || '简单';
+      document.getElementById('edit-servings').value = recipe.servings || 2;
+      state.editingPhoto = recipe.photo || '';
+      renderEditorPhotoPreview();
+      renderEditTags(recipe.tags || []);
+
+      const ingList = document.getElementById('edit-ingredients-list');
+      ingList.innerHTML = '';
+      (recipe.ingredients && recipe.ingredients.length > 0 ? recipe.ingredients : [{ name: '', amount: '', unit: '克', category: '蔬菜水果' }])
+        .forEach(i => addIngredientRow(i));
+
+      const stepList = document.getElementById('edit-steps-list');
+      stepList.innerHTML = '';
+      (recipe.steps && recipe.steps.length > 0 ? recipe.steps : [''])
+        .forEach(s => addStepRow(s));
+    }
+
+    function renderEditorPhotoPreview() {
+      const box = document.getElementById('edit-photo-preview-box');
+      const actions = document.getElementById('edit-photo-actions');
+      if (!box || !actions) return;
+      if (state.editingPhoto && state.editingPhoto.startsWith('data:image/')) {
+        box.innerHTML = `<img src="${state.editingPhoto}" alt="成品预览" class="w-full h-full object-cover" />`;
+        actions.classList.remove('hidden');
+      } else {
+        box.innerHTML = `<span class="text-2xl">📷</span><span class="text-xs font-medium">点击上传做菜成品照</span>`;
+        actions.classList.add('hidden');
+      }
+    }
+
+    async function handleEditorPhotoUpload(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        showToast('正在压缩照片...');
+        state.editingPhoto = await compressImageFile(file);
+        renderEditorPhotoPreview();
+        showToast('照片已就绪');
+      } catch (err) {
+        console.error(err);
+        showToast('照片处理失败，请换一张试试');
+      }
+    }
+
+    function clearEditorPhoto() {
+      state.editingPhoto = '';
+      renderEditorPhotoPreview();
+    }
+
+    function openAddRecipeModal() {
+      document.getElementById('editor-modal-title').textContent = '记录新私房菜';
+      document.getElementById('editor-mode-tabs').classList.remove('hidden');
+      document.getElementById('ai-paste-input').value = '';
+      fillEditorForm({ tags: ['快手菜'] });
+      switchEditorMode('ai');
+      openModal('editor-modal');
+    }
+
+    function openEditRecipeModal(recipe) {
+      document.getElementById('editor-modal-title').textContent = '编辑私房菜';
+      document.getElementById('editor-mode-tabs').classList.add('hidden');
+      fillEditorForm(recipe);
+      switchEditorMode('manual');
+      openModal('editor-modal');
+    }
+
+    function saveRecipeFromForm() {
+      const id = document.getElementById('edit-recipe-id').value || `rec_${Date.now()}`;
+      const name = (document.getElementById('edit-name').value || '').trim();
+      if (!name) {
+        showToast('请填写菜名');
+        return;
+      }
+
+      const tags = Array.from(document.querySelectorAll('#edit-tags-container button[data-selected="1"]'))
+        .map(btn => btn.dataset.tag);
+
+      const ingredients = Array.from(document.querySelectorAll('#edit-ingredients-list .ing-row'))
+        .map(row => ({
+          name: row.querySelector('.ing-name').value.trim(),
+          amount: parseFloat(row.querySelector('.ing-amount').value) || 0,
+          unit: row.querySelector('.ing-unit').value.trim() || '适量',
+          category: row.querySelector('.ing-cat').value
+        }))
+        .filter(i => i.name);
+
+      const steps = Array.from(document.querySelectorAll('#edit-steps-list .step-row .step-text'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+
+      if (ingredients.length === 0 || steps.length === 0) {
+        showToast('请至少填写 1 项食材和 1 个制作步骤');
+        return;
+      }
+
+      const newRecipe = {
+        id,
+        name,
+        emoji: (document.getElementById('edit-emoji').value || '🍳').trim(),
+        photo: state.editingPhoto || '',
+        time: parseInt(document.getElementById('edit-time').value, 10) || 15,
+        difficulty: document.getElementById('edit-difficulty').value || '简单',
+        servings: parseInt(document.getElementById('edit-servings').value, 10) || 2,
+        tags: tags.length > 0 ? tags : ['快手菜'],
+        ingredients,
+        steps
+      };
+
+      const existingIdx = state.recipes.findIndex(r => r.id === id);
+      if (existingIdx >= 0) {
+        state.recipes[existingIdx] = newRecipe;
+      } else {
+        state.recipes.unshift(newRecipe);
+      }
+
+      persistState();
+      closeModal('editor-modal');
+      renderAll();
+      showToast(`已保存「${name}」到家庭菜谱库`);
+    }
+
+    // ==================== AI 解析与冰箱灵感（含智能本地降级） ====================
+    async function callGeminiJSON(prompt, schema) {
+      const apiKey = ""; // 运行环境自动注入
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: schema
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty AI response');
+      return JSON.parse(text);
+    }
+
+    function localHeuristicParse(rawText) {
+      const lines = rawText.split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const firstLine = lines[0] || '我的私房菜';
+      const cleanName = firstLine.replace(/^[今天教大家做超级下饭的|做法|食谱：:]+/, '').slice(0, 14) || '私房美味';
+
+      const guessTag = /奶|糖|蛋糕|布丁|双皮奶|甜/.test(rawText) ? '甜点' :
+                       /炸|烤|椒盐|串|土豆|小吃/.test(rawText) ? '小吃' :
+                       /汤|煲|羹/.test(rawText) ? '汤羹' : '下饭菜';
+
+      const ingMatches = rawText.match(/([\u4e00-\u9fa5]{1,5})(\d+(?:\.\d+)?)\s*(克|g|斤|个|根|勺|毫升|ml|片|把|块)/g) || [];
+      const ingredients = ingMatches.slice(0, 8).map(m => {
+        const parts = m.match(/([\u4e00-\u9fa5]{1,5})(\d+(?:\.\d+)?)\s*(克|g|斤|个|根|勺|毫升|ml|片|把|块)/);
+        const name = parts[1];
+        const isSeasoning = /盐|糖|油|酱|醋|料酒|淀粉|椒/.test(name);
+        return {
+          name,
+          amount: parseFloat(parts[2]) || 0,
+          unit: parts[3],
+          category: isSeasoning ? '常备调料' : '蔬菜水果'
+        };
+      });
+
+      const steps = rawText
+        .split(/[。！？\n]+/)
+        .map(s => s.trim())
+        .filter(s => s.length >= 6)
+        .slice(0, 6);
+
+      return {
+        name: cleanName,
+        emoji: guessTag === '甜点' ? '🍮' : guessTag === '小吃' ? '🍢' : '🍳',
+        time: 20,
+        difficulty: '简单',
+        servings: 2,
+        tags: [guessTag],
+        ingredients: ingredients.length > 0 ? ingredients : [{ name: '主料', amount: 200, unit: '克', category: '蔬菜水果' }],
+        steps: steps.length > 0 ? steps : [rawText.trim()]
+      };
+    }
+
+    async function parseRecipeWithAI() {
+      const rawText = (document.getElementById('ai-paste-input').value || '').trim();
+      if (!rawText) {
+        showToast('请先粘贴一段菜谱文字');
+        return;
+      }
+
+      const btn = document.getElementById('ai-parse-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>正在智能整理食材与步骤...</span>';
+
+      try {
+        const prompt = `你是一个中餐家庭菜谱结构化助手。请将以下杂乱的菜谱文字解析为标准 JSON：
+要求：
+1. difficulty 只能是 "简单"、"中等"、"大厨" 之一。
+2. tags 从 ["快手菜", "下饭菜", "减脂", "硬菜", "汤羹", "甜点", "小吃"] 中选 1-2 个。
+3. ingredients 的 category 只能是 "蔬菜水果"、"肉蛋海鲜"、"主食豆制品"、"常备调料" 之一。如果用量是适量或少许，amount 填 0，unit 填 "适量"。
+4. emoji 选一个最贴切的单个食物 emoji。
+
+待解析文本：
+${rawText}`;
+
+        const schema = {
+          type: 'OBJECT',
+          properties: {
+            name: { type: 'STRING' },
+            emoji: { type: 'STRING' },
+            time: { type: 'NUMBER' },
+            difficulty: { type: 'STRING' },
+            servings: { type: 'NUMBER' },
+            tags: { type: 'ARRAY', items: { type: 'STRING' } },
+            ingredients: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  name: { type: 'STRING' },
+                  amount: { type: 'NUMBER' },
+                  unit: { type: 'STRING' },
+                  category: { type: 'STRING' }
+                }
+              }
+            },
+            steps: { type: 'ARRAY', items: { type: 'STRING' } }
+          }
+        };
+
+        const parsed = await callGeminiJSON(prompt, schema);
+        fillEditorForm(parsed);
+        switchEditorMode('manual');
+        showToast('✨ AI 解析完成，请确认后保存');
+      } catch (err) {
+        console.warn('AI 接口不可用，已使用本地智能解析:', err);
+        const fallbackParsed = localHeuristicParse(rawText);
+        fillEditorForm(fallbackParsed);
+        switchEditorMode('manual');
+        showToast('已自动提取食材和步骤，请检查微调后保存');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨</span><span>开始 AI 智能解析</span>';
+      }
+    }
+
+    async function generateAiFridgeRecipes() {
+      if (state.fridge.length === 0) {
+        showToast('请先勾选冰箱里现有的食材');
+        return;
+      }
+
+      const btn = document.getElementById('ai-fridge-btn');
+      const resultBox = document.getElementById('ai-fridge-results');
+      btn.disabled = true;
+      btn.textContent = '构思中...';
+
+      try {
+        const prompt = `家里冰箱目前有这些食材：${state.fridge.join('、')}（默认家里有盐、油、酱油等常备调料）。
+请为普通中国家庭构思 2 道简单好吃的家常菜谱。
+要求：
+1. difficulty 只能是 "简单"、"中等"、"大厨" 之一。
+2. tags 从 ["快手菜", "下饭菜", "减脂", "硬菜", "汤羹", "甜点", "小吃"] 中选 1-2 个。
+3. ingredients 的 category 只能是 "蔬菜水果"、"肉蛋海鲜"、"主食豆制品"、"常备调料" 之一。`;
+
+        const schema = {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              emoji: { type: 'STRING' },
+              time: { type: 'NUMBER' },
+              difficulty: { type: 'STRING' },
+              servings: { type: 'NUMBER' },
+              tags: { type: 'ARRAY', items: { type: 'STRING' } },
+              ingredients: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    name: { type: 'STRING' },
+                    amount: { type: 'NUMBER' },
+                    unit: { type: 'STRING' },
+                    category: { type: 'STRING' }
+                  }
+                }
+              },
+              steps: { type: 'ARRAY', items: { type: 'STRING' } }
+            }
+          }
+        };
+
+        state.aiSuggestions = await callGeminiJSON(prompt, schema);
+      } catch (err) {
+        console.warn('AI 灵感接口不可用，使用本地组合建议:', err);
+        const a = state.fridge[0] || '番茄';
+        const b = state.fridge[1] || '鸡蛋';
+        state.aiSuggestions = [
+          {
+            name: `家常${a}烩${b}`,
+            emoji: '🥘',
+            time: 15,
+            difficulty: '简单',
+            servings: 2,
+            tags: ['快手菜', '下饭菜'],
+            ingredients: [
+              { name: a, amount: 200, unit: '克', category: '蔬菜水果' },
+              { name: b, amount: 200, unit: '克', category: '肉蛋海鲜' },
+              { name: '生抽', amount: 1, unit: '勺', category: '常备调料' },
+              { name: '盐', amount: 0, unit: '适量', category: '常备调料' }
+            ],
+            steps: [
+              `将${a}和${b}洗净切块备用。`,
+              `热锅倒油，先下${b}翻炒2分钟，再加入${a}大火炒匀。`,
+              '加生抽和少许清水焖煮3分钟，盐调味即可出锅。'
+            ]
+          },
+          {
+            name: `香煎${a}小食`,
+            emoji: '🍢',
+            time: 12,
+            difficulty: '简单',
+            servings: 2,
+            tags: ['小吃', '快手菜'],
+            ingredients: [
+              { name: a, amount: 250, unit: '克', category: '蔬菜水果' },
+              { name: '胡椒粉', amount: 0.5, unit: '勺', category: '常备调料' },
+              { name: '食用油', amount: 0, unit: '适量', category: '常备调料' }
+            ],
+            steps: [
+              `${a}切片或小块，吸干表面水分。`,
+              '平底锅刷油，中小火两面各煎3分钟至表面微焦香脆。',
+              '撒上胡椒粉和少许盐即可趁热享用。'
+            ]
+          }
+        ];
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '灵感推荐';
+      }
+
+      resultBox.classList.remove('hidden');
+      resultBox.innerHTML = state.aiSuggestions.map((rec, idx) => `
+        <div class="bg-white rounded-2xl p-3.5 border border-tomato-200/70 flex items-center justify-between gap-2 shadow-xs">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span>${escapeHtml(rec.emoji || '✨')}</span>
+              <h4 class="text-sm font-bold text-wood-900 truncate">${escapeHtml(rec.name)}</h4>
+            </div>
+            <p class="text-[11px] text-stone-500 mt-0.5 truncate">⏱ ${rec.time || 15}分 · ${(rec.ingredients || []).slice(0, 3).map(i => i.name).join('、')}</p>
+          </div>
+          <button onclick="saveAiSuggestion(${idx})" class="shrink-0 bg-tomato-50 hover:bg-tomato-100 text-tomato-700 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+            + 存入菜库
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function saveAiSuggestion(index) {
+      const rec = state.aiSuggestions[index];
+      if (!rec) return;
+      const copy = { ...rec, id: `ai_${Date.now()}_${index}` };
+      state.recipes.unshift(copy);
+      persistState();
+      renderAll();
+      showToast(`已将「${copy.name}」收入家庭私房菜库！`);
+    }
+
+    // ==================== 统一刷新 UI ====================
+    function renderAll() {
+      renderCategoryPills();
+      renderRecipes();
+      if (state.activeTab === 'fridge') renderFridgeTab();
+      if (state.activeTab === 'shopping') renderShoppingTab();
+
+      const badge = document.getElementById('nav-menu-badge');
+      const count = state.menuPool.filter(m => state.recipes.some(r => r.id === m.recipeId)).length;
+      if (count > 0) {
+        badge.textContent = String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // ==================== 挂载全局事件给 HTML 内联调用 ====================
+    Object.assign(window, {
+      triggerKangEgg,
+      openModal,
+      closeModal,
+      switchTab,
+      openSpaceModal,
+      switchFamilySpace,
+      confirmSwitchSpace,
+      selectCategory,
+      renderRecipes,
+      openRecipeDetail,
+      changeDetailServings,
+      startTimer,
+      toggleTimerPause,
+      stopTimer,
+      toggleFridgeItem,
+      addCustomFridgeItem,
+      generateAiFridgeRecipes,
+      saveAiSuggestion,
+      toggleRecipeInMenu,
+      updateMenuPoolServings,
+      pickRandomRecipes,
+      renderShoppingList,
+      toggleShoppingCheck,
+      addExtraShoppingItem,
+      removeExtraShopping,
+      clearCheckedShopping,
+      openAddRecipeModal,
+      openEditRecipeModal,
+      switchEditorMode,
+      addIngredientRow,
+      addStepRow,
+      saveRecipeFromForm,
+      parseRecipeWithAI,
+      handleEditorPhotoUpload,
+      clearEditorPhoto,
+      handleDetailPhotoUpload,
+      removeDetailPhoto
+    });
+
+    // 启动应用
+    window.addEventListener('DOMContentLoaded', initStorage);
+  </script>
+</body>
+</html>

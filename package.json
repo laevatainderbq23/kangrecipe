@@ -1,0 +1,20 @@
+{
+  "name": "kangrecipe-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "康神开播了私房菜 - Capacitor Android 封装项目",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/prepare-web.mjs",
+    "cap:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

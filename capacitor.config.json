@@ -1,0 +1,8 @@
+{
+  "appId": "com.family.kangrecipe",
+  "appName": "康神开播了私房菜",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
