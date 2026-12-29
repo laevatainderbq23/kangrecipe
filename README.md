@@ -1,9 +1,10 @@
 # 康神开播了私房菜 — Capacitor Android 封装项目
 
-本项目使用 **Capacitor 9** 将根目录下的 `index.html`（及同级静态资源）封装为 Android 工程，并通过 **GitHub Actions** 自动编译生成可直接安装的 Debug APK。
+本项目使用 **Capacitor 7** 将根目录下的 `index.html`（及同级静态资源）封装为 Android 工程，并通过 **GitHub Actions** 自动编译生成可直接安装的 Debug APK。
 
 - **应用名称**：康神开播了私房菜
 - **包名（applicationId）**：`com.family.kangrecipe`
+- **系统兼容**：`minSdkVersion = 23`（Android 6.0+），`compileSdkVersion = 35` / `targetSdkVersion = 35`（Android 15）
 - **APK 产物**：`kangrecipe-debug.apk`（Artifact 名称：`kangrecipe-debug-apk`，保留 30 天）
 
 ---
@@ -15,7 +16,7 @@
 ├── index.html                        # 主入口页面（直接覆盖此文件即可更新 App 内容）
 ├── scripts/prepare-web.mjs           # 构建脚本：将根目录静态资源整理复制到 www/
 ├── capacitor.config.json             # Capacitor 应用配置（appId / appName / webDir）
-├── package.json                      # Node 依赖与构建脚本（要求 Node >= 24）
+├── package.json                      # Node 依赖与构建脚本（要求 Node >= 20）
 ├── android/                          # Capacitor 生成的原生 Android 工程
 └── .github/workflows/build-apk.yml   # GitHub Actions 自动编译 APK 工作流
 ```
